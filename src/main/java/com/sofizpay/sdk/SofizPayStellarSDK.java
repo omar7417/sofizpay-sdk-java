@@ -103,22 +103,22 @@ public class SofizPayStellarSDK {
             
             for (AccountResponse.Balance balance : account.getBalances()) {
                 if (balance.getAssetType().equals("native")) {
-                    return new BalanceResult(true, "Balance retrieved successfully", balance.getBalance());
+                    return new BalanceResult(true, "Balance retrieved successfully", balance.getBalance(), accountId);
                 } else if (balance.getAssetCode() != null && balance.getAssetCode().equals(DZT_ASSET_CODE)) {
-                    return new BalanceResult(true, "Balance retrieved successfully", balance.getBalance());
+                    return new BalanceResult(true, "Balance retrieved successfully", balance.getBalance(), accountId);
                 }
             }
             
             List<AccountResponse.Balance> balances = account.getBalances();
             if (!balances.isEmpty()) {
                 AccountResponse.Balance nativeBalance = balances.get(0);
-                return new BalanceResult(true, "Balance not found, showing native balance", nativeBalance.getBalance());
+                return new BalanceResult(true, "Balance not found, showing native balance", nativeBalance.getBalance(), accountId);
             }
             
-            return new BalanceResult(true, "No balances found", "0");
+            return new BalanceResult(true, "No balances found", "0", accountId);
             
         } catch (Exception e) {
-            return new BalanceResult(false, "Error fetching balance: " + e.getMessage(), "0");
+            return new BalanceResult(false, "Error fetching balance: " + e.getMessage(), "0", accountId);
         }
     }
 
@@ -181,70 +181,125 @@ public class SofizPayStellarSDK {
         }
     }
   
-    public TransactionHistoryResult getTransactions(String accountId, int limit) {
+    public TransactionHistoryResult getTransactions(String accountId, Integer limit) {
+        List<TransactionInfo> allTransactions = new ArrayList<>();
+        String cursor = "";
+        boolean hasMore = true;
+        int pageSize = (limit == null || limit > 200) ? 200 : limit;
+
         try {
-            Page<TransactionResponse> transactionsPage = server.transactions()
-                    .forAccount(accountId)
-                    .limit(limit)
-                    .order(RequestBuilder.Order.DESC)
-                    .execute();
-            
-            List<TransactionInfo> transactions = new ArrayList<>();
-            
-            for (TransactionResponse tx : transactionsPage.getRecords()) {
-                TransactionInfo txInfo = new TransactionInfo();
-                txInfo.id = tx.getHash();
-                txInfo.hash = tx.getHash();
-                txInfo.created_at = tx.getCreatedAt();
-                txInfo.source_account = tx.getSourceAccount();
-                txInfo.fee_charged = String.valueOf(tx.getFeeCharged());
-                txInfo.successful = tx.getSuccessful();
-                txInfo.operation_count = tx.getOperationCount();
-                
-                if (tx.getMemo() != null) {
-                    txInfo.memo = tx.getMemo().toString();
+            while (hasMore) {
+                // ── Comprehensive: Use /operations for 100% history coverage ──
+                HttpUrl.Builder urlBuilder = HttpUrl.parse(server.getHorizonUrl() + "accounts/" + accountId + "/operations")
+                        .newBuilder()
+                        .addQueryParameter("limit", String.valueOf(pageSize))
+                        .addQueryParameter("order", "desc")
+                        .addQueryParameter("join", "transactions");
+
+                if (!cursor.isEmpty()) {
+                    urlBuilder.addQueryParameter("cursor", cursor);
                 }
-                
-                try {
-                    Page<org.stellar.sdk.responses.operations.OperationResponse> operations = server.operations().forTransaction(tx.getHash()).execute();
-                    List<org.stellar.sdk.responses.operations.OperationResponse> operationRecords = operations.getRecords();
-                    
-                    for (org.stellar.sdk.responses.operations.OperationResponse operation : operationRecords) {
-                        if (operation.getType().equals("payment")) {
-                            PaymentOperationResponse paymentOp = (PaymentOperationResponse) operation;
-                            txInfo.amount = paymentOp.getAmount();
-                            txInfo.from = paymentOp.getFrom();
-                            txInfo.to = paymentOp.getTo();
-                            
-                            if (paymentOp.getFrom().equals(accountId)) {
-                                txInfo.type = "sent";
-                            } else if (paymentOp.getTo().equals(accountId)) {
-                                txInfo.type = "received";
+
+                Request request = new Request.Builder()
+                        .url(urlBuilder.build())
+                        .get()
+                        .addHeader("Accept", "application/json")
+                        .build();
+
+                try (Response response = httpClient.newCall(request).execute()) {
+                    if (!response.isSuccessful()) {
+                        throw new IOException("Unexpected code " + response);
+                    }
+
+                    String responseBody = response.body().string();
+                    Map<String, Object> data = gson.fromJson(responseBody, Map.class);
+                    Map<String, Object> embedded = (Map<String, Object>) data.get("_embedded");
+                    List<Map<String, Object>> records = (List<Map<String, Object>>) embedded.get("records");
+
+                    if (records == null || records.isEmpty()) {
+                        break;
+                    }
+
+                    for (Map<String, Object> op : records) {
+                        Map<String, Object> txDetail = (Map<String, Object>) op.get("transaction");
+                        String type = (String) op.get("type");
+                        
+                        boolean isAdded = false;
+                        TransactionInfo txInfo = new TransactionInfo();
+                        txInfo.id = (String) op.get("transaction_hash");
+                        txInfo.transactionId = (String) op.get("transaction_hash");
+                        txInfo.hash = (String) op.get("transaction_hash");
+                        txInfo.created_at = (String) op.get("created_at");
+                        txInfo.timestamp = (String) op.get("created_at");
+
+                        // 1. Handle Payments (Direct & Path)
+                        boolean isPaymentType = "payment".equals(type) || 
+                                               "path_payment_strict_receive".equals(type) || 
+                                               "path_payment_strict_send".equals(type);
+                        
+                        if (isPaymentType && DZT_ASSET_CODE.equals(op.get("asset_code")) && DZT_ISSUER.equals(op.get("asset_issuer"))) {
+                            txInfo.type = accountId.equals(op.get("from")) ? "sent" : "received";
+                            txInfo.amount = (String) op.get("amount");
+                            txInfo.from = (String) op.get("from");
+                            txInfo.to = (String) (op.get("to") != null ? op.get("to") : op.get("destination"));
+                            txInfo.asset_code = (String) op.get("asset_code");
+                            txInfo.asset_type = (String) op.get("asset_type");
+                            isAdded = true;
+                        }
+                        // 2. Handle Trustline (DZT)
+                        else if ("change_trust".equals(type) && DZT_ASSET_CODE.equals(op.get("asset_code")) && DZT_ISSUER.equals(op.get("asset_issuer"))) {
+                            txInfo.type = "trustline";
+                            txInfo.amount = "0";
+                            txInfo.asset_code = (String) op.get("asset_code");
+                            txInfo.to = "Trustline Created";
+                            isAdded = true;
+                        }
+                        // 3. Handle Account Creation
+                        else if ("create_account".equals(type) && accountId.equals(op.get("account"))) {
+                            txInfo.type = "account_created";
+                            txInfo.amount = (String) op.get("starting_balance");
+                            txInfo.from = (String) op.get("funder");
+                            txInfo.to = accountId;
+                            txInfo.asset_code = "XLM";
+                            isAdded = true;
+                        }
+
+                        if (isAdded) {
+                            if (txDetail != null) {
+                                txInfo.memo = (String) txDetail.get("memo");
+                                txInfo.successful = Boolean.TRUE.equals(txDetail.get("successful"));
+                                txInfo.fee_charged = String.valueOf(txDetail.get("fee_charged"));
+                                Object opCount = txDetail.get("operation_count");
+                                if (opCount instanceof Double) {
+                                    txInfo.operation_count = ((Double) opCount).intValue();
+                                }
                             }
-                            
-                            if (paymentOp.getAsset().getType().equals("native")) {
-                                txInfo.asset_type = "native";
-                                txInfo.asset_code = "DZT";
-                            } else {
-                                txInfo.asset_type = "credit_alphanum4";
-                                txInfo.asset_code = paymentOp.getAsset().toString();
-                            }
+                            allTransactions.add(txInfo);
+                        }
+
+                        if (limit != null && allTransactions.size() >= limit) {
+                            hasMore = false;
                             break;
                         }
                     }
-                } catch (Exception e) {
-                    System.err.println("Cannot fetch operation details for transaction: " + tx.getHash());
+
+                    if (!hasMore) break;
+
+                    if (records.size() < pageSize) {
+                        hasMore = false;
+                    } else {
+                        cursor = (String) records.get(records.size() - 1).get("paging_token");
+                    }
                 }
-                
-                transactions.add(txInfo);
             }
-            
+
             return new TransactionHistoryResult(
-                true, 
-                "Fetched all transactions (" + transactions.size() + " transactions)", 
-                transactions
+                    true,
+                    "Fetched " + allTransactions.size() + " DZT-related activities",
+                    allTransactions,
+                    accountId
             );
-            
+
         } catch (Exception e) {
             return new TransactionHistoryResult(false, "Error fetching transactions: " + e.getMessage(), new ArrayList<>());
         }
@@ -264,8 +319,10 @@ public class SofizPayStellarSDK {
                 if (tx.getMemo() != null && tx.getMemo().toString().contains(memo)) {
                     TransactionInfo txInfo = new TransactionInfo();
                     txInfo.id = tx.getHash();
+                    txInfo.transactionId = tx.getHash();
                     txInfo.hash = tx.getHash();
                     txInfo.created_at = tx.getCreatedAt();
+                    txInfo.timestamp = tx.getCreatedAt();
                     txInfo.source_account = tx.getSourceAccount();
                     txInfo.memo = tx.getMemo().toString();
                     txInfo.successful = tx.getSuccessful();
@@ -292,14 +349,21 @@ public class SofizPayStellarSDK {
                 }
             }
             
+            List<TransactionInfo> limitedTransactions = matchingTransactions.size() > limit 
+                ? matchingTransactions.subList(0, limit) 
+                : matchingTransactions;
+
             return new SearchTransactionsResult(
-                true,
-                "Found " + matchingTransactions.size() + " transactions containing \"" + memo + "\"",
-                matchingTransactions
+                    true,
+                    matchingTransactions.size() + " transactions found matching memo",
+                    limitedTransactions,
+                    matchingTransactions.size(),
+                    memo,
+                    accountId
             );
-            
+
         } catch (Exception e) {
-            return new SearchTransactionsResult(false, "Error searching transactions: " + e.getMessage(), new ArrayList<>());
+            return new SearchTransactionsResult(false, "Error: " + e.getMessage(), new ArrayList<>(), 0, memo, accountId);
         }
     }
     
@@ -310,8 +374,10 @@ public class SofizPayStellarSDK {
             
             TransactionInfo txInfo = new TransactionInfo();
             txInfo.id = transaction.getHash();
+            txInfo.transactionId = transaction.getHash();
             txInfo.hash = transaction.getHash();
             txInfo.created_at = transaction.getCreatedAt();
+            txInfo.timestamp = transaction.getCreatedAt();
             txInfo.source_account = transaction.getSourceAccount();
             txInfo.successful = transaction.getSuccessful();
             txInfo.fee_charged = String.valueOf(transaction.getFeeCharged());
@@ -611,6 +677,158 @@ public class SofizPayStellarSDK {
             }
         }
     }
+
+    // --- Service & Mission APIs ---
+
+    public ServiceResult rechargePhone(Map<String, Object> data) {
+        return performServiceOperation(data);
+    }
+
+    public ServiceResult rechargeInternet(Map<String, Object> data) {
+        return performServiceOperation(data);
+    }
+
+    public ServiceResult rechargeGame(Map<String, Object> data) {
+        return performServiceOperation(data);
+    }
+
+    public ServiceResult payBill(Map<String, Object> data) {
+        return performServiceOperation(data);
+    }
+
+    private ServiceResult performServiceOperation(Map<String, Object> data) {
+        try {
+            String json = gson.toJson(data);
+            RequestBody body = RequestBody.create(json, MediaType.parse("application/json; charset=utf-8"));
+            Request request = new Request.Builder()
+                    .url("https://www.sofizpay.com/services/operation_post")
+                    .post(body)
+                    .build();
+
+            try (Response response = httpClient.newCall(request).execute()) {
+                String responseBody = response.body() != null ? response.body().string() : "";
+                if (response.isSuccessful()) {
+                    Object responseData = gson.fromJson(responseBody, Object.class);
+                    return new ServiceResult(true, "Operation successful", responseData);
+                } else {
+                    return new ServiceResult(false, "Operation failed: " + response.code() + " - " + responseBody, null);
+                }
+            }
+        } catch (Exception e) {
+            return new ServiceResult(false, "Error: " + e.getMessage(), null);
+        }
+    }
+
+    public ServiceResult getOperationDetails(String operationId, String encryptedSecretKey) {
+        try {
+            HttpUrl url = HttpUrl.parse("https://www.sofizpay.com/operation-details/" + operationId + "/")
+                    .newBuilder()
+                    .addQueryParameter("encrypted_sk", encryptedSecretKey)
+                    .build();
+            Request request = new Request.Builder().url(url).get().build();
+
+            try (Response response = httpClient.newCall(request).execute()) {
+                String responseBody = response.body() != null ? response.body().string() : "";
+                if (response.isSuccessful()) {
+                    Object responseData = gson.fromJson(responseBody, Object.class);
+                    return new ServiceResult(true, "Details fetched successfully", responseData);
+                } else {
+                    return new ServiceResult(false, "Failed to fetch details: " + response.code(), null);
+                }
+            }
+        } catch (Exception e) {
+            return new ServiceResult(false, "Error: " + e.getMessage(), null);
+        }
+    }
+
+    public ServiceResult getOperationHistory(String encryptedSecretKey, int limit, int offset) {
+        try {
+            HttpUrl url = HttpUrl.parse("https://sofizpay.com/services/operation-history/")
+                    .newBuilder()
+                    .addQueryParameter("encrypted_sk", encryptedSecretKey)
+                    .addQueryParameter("limit", String.valueOf(limit))
+                    .addQueryParameter("offset", String.valueOf(offset))
+                    .build();
+            Request request = new Request.Builder().url(url).get().build();
+
+            try (Response response = httpClient.newCall(request).execute()) {
+                String responseBody = response.body() != null ? response.body().string() : "";
+                if (response.isSuccessful()) {
+                    Object responseData = gson.fromJson(responseBody, Object.class);
+                    return new ServiceResult(true, "History fetched successfully", responseData);
+                } else {
+                    return new ServiceResult(false, "Failed to fetch history: " + response.code(), null);
+                }
+            }
+        } catch (Exception e) {
+            return new ServiceResult(false, "Error: " + e.getMessage(), null);
+        }
+    }
+
+    public ServiceResult getProducts(String encryptedSecretKey) {
+        try {
+            Map<String, String> data = new HashMap<>();
+            if (encryptedSecretKey != null) {
+                data.put("encrypted_sk", encryptedSecretKey);
+            }
+            String json = gson.toJson(data);
+            RequestBody body = RequestBody.create(json, MediaType.parse("application/json"));
+            
+            Request request = new Request.Builder()
+                    .url("https://sofizpay.com/services/get_products/")
+                    .method("GET", body)
+                    .build();
+            
+            try (Response response = httpClient.newCall(request).execute()) {
+                String responseBody = response.body() != null ? response.body().string() : "";
+                if (response.isSuccessful()) {
+                    Object responseData = gson.fromJson(responseBody, Object.class);
+                    return new ServiceResult(true, "Products fetched successfully", responseData);
+                } else {
+                    return new ServiceResult(false, "Failed to fetch products: " + response.code(), null);
+                }
+            }
+        } catch (Exception e) {
+            return new ServiceResult(false, "Error: " + e.getMessage(), null);
+        }
+    }
+
+    public ServiceResult checkCIBStatus(String cibTransactionId) {
+        try {
+            HttpUrl url = HttpUrl.parse("https://www.sofizpay.com/cib-transaction-check/")
+                    .newBuilder()
+                    .addQueryParameter("order_number", cibTransactionId)
+                    .build();
+            Request request = new Request.Builder().url(url).get().build();
+
+            try (Response response = httpClient.newCall(request).execute()) {
+                String responseBody = response.body() != null ? response.body().string() : "";
+                if (response.isSuccessful()) {
+                    Object responseData = gson.fromJson(responseBody, Object.class);
+                    return new ServiceResult(true, "Status fetched successfully", responseData);
+                } else {
+                    return new ServiceResult(false, "Failed to fetch status: " + response.code(), null);
+                }
+            }
+        } catch (Exception e) {
+            return new ServiceResult(false, "Error: " + e.getMessage(), null);
+        }
+    }
+
+    public static class ServiceResult {
+        public boolean success;
+        public String message;
+        public Object data;
+        public String timestamp;
+
+        public ServiceResult(boolean success, String message, Object data) {
+            this.success = success;
+            this.message = message;
+            this.data = data;
+            this.timestamp = Instant.now().toString();
+        }
+    }
+
     
     public static class PaymentData {
         public String secret;
@@ -623,11 +841,15 @@ public class SofizPayStellarSDK {
         public boolean success;
         public String message;
         public String transactionId;
+        public String transactionHash;
+        public String timestamp;
         
         public PaymentResult(boolean success, String message, String transactionId) {
             this.success = success;
             this.message = message;
             this.transactionId = transactionId;
+            this.transactionHash = transactionId;
+            this.timestamp = Instant.now().toString();
         }
     }
     
@@ -635,11 +857,13 @@ public class SofizPayStellarSDK {
         public boolean success;
         public String message;
         public String publicKey;
+        public String timestamp;
         
         public PublicKeyResult(boolean success, String message, String publicKey) {
             this.success = success;
             this.message = message;
             this.publicKey = publicKey;
+            this.timestamp = Instant.now().toString();
         }
     }
     
@@ -647,18 +871,26 @@ public class SofizPayStellarSDK {
         public boolean success;
         public String message;
         public String balance;
+        public String publicKey;
+        public String asset_code = "DZT";
+        public String asset_issuer = "GCAZI7YBLIDJWIVEL7ETNAZGPP3LC24NO6KAOBWZHUERXQ7M5BC52DLV";
+        public String timestamp;
         
-        public BalanceResult(boolean success, String message, String balance) {
+        public BalanceResult(boolean success, String message, String balance, String publicKey) {
             this.success = success;
             this.message = message;
             this.balance = balance;
+            this.publicKey = publicKey;
+            this.timestamp = Instant.now().toString();
         }
     }
     
     public static class TransactionInfo {
         public String id;
+        public String transactionId;
         public String hash;
         public String created_at;
+        public String timestamp;
         public String source_account;
         public String memo;
         public String amount;
@@ -670,17 +902,24 @@ public class SofizPayStellarSDK {
         public String fee_charged;
         public boolean successful;
         public int operation_count;
+        public String status = "completed";
     }
     
     public static class TransactionHistoryResult {
         public boolean success;
         public String message;
         public List<TransactionInfo> transactions;
+        public int total;
+        public String publicKey;
+        public String timestamp;
         
-        public TransactionHistoryResult(boolean success, String message, List<TransactionInfo> transactions) {
+        public TransactionHistoryResult(boolean success, String message, List<TransactionInfo> transactions, String publicKey) {
             this.success = success;
             this.message = message;
             this.transactions = transactions;
+            this.total = transactions.size();
+            this.publicKey = publicKey;
+            this.timestamp = Instant.now().toString();
         }
     }
     
@@ -688,11 +927,21 @@ public class SofizPayStellarSDK {
         public boolean success;
         public String message;
         public List<TransactionInfo> transactions;
+        public int total;
+        public int totalFound;
+        public String searchMemo;
+        public String publicKey;
+        public String timestamp;
         
-        public SearchTransactionsResult(boolean success, String message, List<TransactionInfo> transactions) {
+        public SearchTransactionsResult(boolean success, String message, List<TransactionInfo> transactions, int totalFound, String searchMemo, String publicKey) {
             this.success = success;
             this.message = message;
             this.transactions = transactions;
+            this.total = transactions.size();
+            this.totalFound = totalFound;
+            this.searchMemo = searchMemo;
+            this.publicKey = publicKey;
+            this.timestamp = Instant.now().toString();
         }
     }
     
@@ -702,6 +951,7 @@ public class SofizPayStellarSDK {
         public boolean found;
         public TransactionInfo transaction;
         public String hash;
+        public String timestamp;
         
         public TransactionByHashResult(boolean success, String message, boolean found, TransactionInfo transaction, String hash) {
             this.success = success;
@@ -709,6 +959,7 @@ public class SofizPayStellarSDK {
             this.found = found;
             this.transaction = transaction;
             this.hash = hash;
+            this.timestamp = Instant.now().toString();
         }
     }
     

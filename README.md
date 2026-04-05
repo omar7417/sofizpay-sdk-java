@@ -1,16 +1,13 @@
-# SofizPay SDK for Java/Kotlin
-
 <div align="center">
-  <img src="https://github.com/kenandarabeh/sofizpay-sdk-java/blob/main/assets/sofizpay-logo.png?raw=true" alt="SofizPay Logo" width="200" height="200">
-  
-  <h3>🚀 A powerful Java/Kotlin SDK for SofizPay payment processing</h3>
-  
+  <img src="https://github.com/kenandarabeh/sofizpay-sdk-java/blob/main/assets/sofizpay-logo.png?raw=true" alt="SofizPay Logo" width="200" />
+
+  <h2>SofizPay Java / Kotlin SDK</h2>
+  <p><strong>The official Java and Kotlin SDK for secure digital payments on the SofizPay platform.</strong></p>
+
   [![Maven Central](https://img.shields.io/maven-central/v/io.github.kenandarabeh/sofizpay-sdk-java.svg)](https://search.maven.org/artifact/io.github.kenandarabeh/sofizpay-sdk-java)
   [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-  [![GitHub Stars](https://img.shields.io/github/stars/kenandarabeh/sofizpay-sdk-java.svg)](https://github.com/kenandarabeh/sofizpay-sdk-java/stargazers)
-  [![Issues](https://img.shields.io/github/issues/kenandarabeh/sofizpay-sdk-java.svg)](https://github.com/kenandarabeh/sofizpay-sdk-java/issues)
   [![Java 8+](https://img.shields.io/badge/Java-8%2B-orange.svg)](https://www.oracle.com/java/)
-  [![Kotlin](https://img.shields.io/badge/Kotlin-1.9.0-blue.svg)](https://kotlinlang.org/)
+  [![Kotlin](https://img.shields.io/badge/Kotlin-1.9%2B-blue.svg)](https://kotlinlang.org/)
 </div>
 
 ---
@@ -18,56 +15,42 @@
 ## 📋 Table of Contents
 
 - [Overview](#overview)
-- [Features](#features)
 - [Installation](#installation)
 - [Quick Start](#quick-start)
+- [Core Methods](#core-methods)
 - [API Reference](#api-reference)
-- [Usage Examples](#usage-examples)
+- [Digital Services (Missions)](#digital-services-missions)
+- [Bank Integration (CIB)](#bank-integration-cib)
 - [Real-time Transaction Monitoring](#real-time-transaction-monitoring)
-- [Banking Integration](#banking-integration)
+- [Webhook Signature Verification](#webhook-signature-verification)
+- [Response Format](#response-format)
 - [Error Handling](#error-handling)
-- [Best Practices](#best-practices)
+- [Security Best Practices](#security-best-practices)
 - [Java vs Kotlin](#java-vs-kotlin)
-- [Testing](#testing)
-- [Contributing](#contributing)
+- [Use Cases](#use-cases)
 - [Support](#support)
-- [License](#license)
 
 ---
 
 ## 🌟 Overview
 
-SofizPay SDK is a comprehensive Java/Kotlin library for secure payment processing with real-time transaction monitoring, banking integration, and advanced payment management capabilities.
+The SofizPay Java/Kotlin SDK is an enterprise-ready library for integrating **DZT digital payments** into JVM applications — Android apps, Spring Boot backends, Gradle projects, and Kotlin Multiplatform. It offers full feature parity with the JS, Python, PHP, and Dart SDKs including exhaustive transaction history, real-time polling streams, CIB bank payments, Mission digital services, and RSA webhook verification.
 
 **Key Benefits:**
-- 🔐 Secure payment processing
-- ⚡ Real-time transaction monitoring with callbacks
-- 🎯 Simple, intuitive API for both Java and Kotlin
-- 🏦 Banking transaction support
-- 📊 Comprehensive transaction history and search
-- 🔍 Advanced signature verification
-- 🌐 Testnet and Production environment support
-
----
-
-## ✨ Features
-
-- ✅ **Send Payments**: Secure payment transfers with memo support
-- ✅ **Transaction History**: Retrieve and filter transaction records with pagination
-- ✅ **Balance Checking**: Real-time balance queries
-- ✅ **Transaction Search**: Find transactions by memo, hash, or account
-- ✅ **Real-time Streams**: Live transaction monitoring with customizable callbacks
-- ✅ **Banking Transactions**: Create bank transactions for deposits
-- ✅ **Account Management**: Create new accounts and manage payment credentials
-- ✅ **Signature Verification**: RSA signature validation for secure communications
-- ✅ **Error Handling**: Robust error management and detailed reporting
-- ✅ **Kotlin Support**: Modern Kotlin implementation with data classes and coroutines-ready
+- ☕ Works with Java 8+ and Kotlin 1.9+
+- 📊 Exhaustive 24-transaction history (Path Payments, Trustlines, Account Creation)
+- 🏦 CIB/Dahabia bank deposit links
+- 📱 Phone, Internet & Game recharges (Mission APIs)
+- 🔴 Real-time transaction polling with callbacks
+- 🔍 RSA-SHA256 webhook signature verification
+- 🔒 `AutoCloseable` — safe resource management with try-with-resources
 
 ---
 
 ## 📦 Installation
 
-### Gradle (Groovy)
+### Gradle (Groovy DSL)
+
 ```gradle
 dependencies {
     implementation 'io.github.kenandarabeh:sofizpay-sdk-java:1.0.5-SNAPSHOT'
@@ -75,6 +58,7 @@ dependencies {
 ```
 
 ### Gradle (Kotlin DSL)
+
 ```kotlin
 dependencies {
     implementation("io.github.kenandarabeh:sofizpay-sdk-java:1.0.5-SNAPSHOT")
@@ -82,6 +66,7 @@ dependencies {
 ```
 
 ### Maven
+
 ```xml
 <dependency>
   <groupId>io.github.kenandarabeh</groupId>
@@ -91,6 +76,7 @@ dependencies {
 ```
 
 ### Build from Source
+
 ```bash
 git clone https://github.com/kenandarabeh/sofizpay-sdk-java.git
 cd sofizpay-sdk-java
@@ -101,62 +87,175 @@ cd sofizpay-sdk-java
 
 ## 🚀 Quick Start
 
-### Java Example
+### Java
 
 ```java
 import com.sofizpay.sdk.SofizPayStellarSDK;
 
 public class QuickStart {
     public static void main(String[] args) {
-        // Initialize SDK (testnet by default)
-        try (SofizPayStellarSDK sdk = new SofizPayStellarSDK(true)) {
-            
-            // Create payment data
-            SofizPayStellarSDK.PaymentData paymentData = new SofizPayStellarSDK.PaymentData();
-            paymentData.secret = "YOUR_SECRET_KEY";
-            paymentData.destination = "DESTINATION_ADDRESS";
-            paymentData.amount = "10.0";
-            paymentData.memo = "Payment for services";
-            
-            // Send payment
-            SofizPayStellarSDK.PaymentResult result = sdk.submit(paymentData);
-            
+        // isTestnet = false → connects to mainnet
+        try (SofizPayStellarSDK sdk = new SofizPayStellarSDK(false)) {
+
+            // 1. Check DZT balance
+            SofizPayStellarSDK.BalanceResult balance = sdk.getBalance("YOUR_PUBLIC_KEY");
+            if (balance.success) {
+                System.out.println("💰 Balance: " + balance.balance + " DZT");
+            }
+
+            // 2. Send a DZT payment
+            SofizPayStellarSDK.PaymentData data = new SofizPayStellarSDK.PaymentData();
+            data.secret      = "YOUR_SECRET_KEY";
+            data.destination = "RECIPIENT_PUBLIC_KEY";
+            data.amount      = "100.0";
+            data.memo        = "Invoice #1234";
+
+            SofizPayStellarSDK.PaymentResult result = sdk.submit(data);
+
             if (result.success) {
-                System.out.println("✅ Payment successful! TX: " + result.transactionId);
+                System.out.println("✅ Payment sent! TX: " + result.transactionId);
             } else {
-                System.out.println("❌ Payment failed: " + result.message);
+                System.out.println("❌ Failed: " + result.message);
             }
         }
     }
 }
 ```
 
-### Kotlin Example
+### Kotlin
 
 ```kotlin
 import com.sofizpay.sdk.SofizPayStellarSDK
 
 fun main() {
-    // Initialize SDK (testnet by default)
-    SofizPayStellarSDK(isTestnet = true).use { sdk ->
-        
-        // Create payment data
-        val paymentData = SofizPayStellarSDK.PaymentData(
-            secret = "YOUR_SECRET_KEY",
-            destination = "DESTINATION_ADDRESS",
-            amount = "10.0",
-            memo = "Payment for services"
-        )
-        
-        // Send payment
-        val result = sdk.submit(paymentData)
-        
-        if (result.success) {
-            println("✅ Payment successful! TX: ${result.transactionId}")
-        } else {
-            println("❌ Payment failed: ${result.message}")
-        }
+    SofizPayStellarSDK(false).use { sdk ->  // false = mainnet
+
+        // 1. Check DZT balance
+        val balance = sdk.getBalance("YOUR_PUBLIC_KEY")
+        if (balance.success) println("💰 Balance: ${balance.balance} DZT")
+
+        // 2. Send a DZT payment
+        val result = sdk.submit(SofizPayStellarSDK.PaymentData(
+            secret      = "YOUR_SECRET_KEY",
+            destination = "RECIPIENT_PUBLIC_KEY",
+            amount      = "100.0",
+            memo        = "Invoice #1234"
+        ))
+
+        if (result.success) println("✅ TX: ${result.transactionId}")
+        else println("❌ Failed: ${result.message}")
     }
+}
+```
+
+---
+
+## 🔧 Core Methods
+
+### `getBalance(String accountId)`
+
+Returns the DZT balance for a Stellar account.
+
+```java
+BalanceResult balance = sdk.getBalance("GCAZI...YOUR_PUBLIC_KEY");
+// balance.success → true/false
+// balance.balance → "1500.0000000"
+// balance.accountId → "GCAZI..."
+// balance.message → "Balance retrieved successfully"
+```
+
+---
+
+### `submit(PaymentData data)`
+
+Submits a DZT payment to the Stellar network.
+
+```java
+PaymentData data = new PaymentData();
+data.secret      = "SXXX...YOUR_SECRET_KEY";   // 56-char seed starting with 'S'
+data.destination = "GXXX...RECIPIENT";          // Recipient's Stellar public key
+data.amount      = "250.50";                    // Amount in DZT (as string)
+data.memo        = "Order #5567";               // Optional (max 28 chars)
+
+PaymentResult result = sdk.submit(data);
+// result.success      → true/false
+// result.transactionId → "abc123...hash"
+// result.message      → "Payment submitted successfully"
+```
+
+---
+
+### `getPublicKey(String secretKey)`
+
+Derives the Stellar public key from a secret seed without a network call.
+
+```java
+PublicKeyResult result = sdk.getPublicKey("SXXX...SECRET");
+if (result.success) {
+    System.out.println("Public key: " + result.publicKey);
+}
+```
+
+---
+
+### `getTransactions(String accountId, Integer limit)`
+
+Fetches **exhaustive transaction history** using the Stellar `/operations?join=transactions` endpoint. Captures the full 24-transaction parity set.
+
+```java
+TransactionHistoryResult history = sdk.getTransactions("YOUR_PUBLIC_KEY", 100);
+
+for (TransactionInfo tx : history.transactions) {
+    System.out.printf("[%s] %-16s — %s %s%n",
+        tx.timestamp,
+        tx.type.toUpperCase(),
+        tx.amount,
+        tx.asset_code != null ? tx.asset_code : "DZT"
+    );
+}
+```
+
+**`TransactionInfo` fields:**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `id` | `String` | Transaction hash |
+| `hash` | `String` | Transaction hash |
+| `type` | `String` | `sent` / `received` / `trustline` / `account_created` |
+| `amount` | `String` | Transferred amount |
+| `from` | `String` | Sender's public key |
+| `to` | `String` | Recipient's public key |
+| `asset_code` | `String` | `DZT` or `XLM` |
+| `memo` | `String` | Transaction memo |
+| `created_at` | `String` | ISO 8601 timestamp |
+| `successful` | `boolean` | Whether the transaction succeeded |
+
+---
+
+### `searchTransactionsByMemo(String accountId, String memo, int limit)`
+
+Finds transactions matching a specific memo string.
+
+```java
+SearchTransactionsResult results = sdk.searchTransactionsByMemo(
+    "YOUR_PUBLIC_KEY", "Order #12345", 10
+);
+
+System.out.println("Found: " + results.totalFound + " transactions");
+```
+
+---
+
+### `getTransactionByHash(String hash)`
+
+Retrieves a specific transaction by its hash.
+
+```java
+TransactionByHashResult result = sdk.getTransactionByHash("abc123...hash");
+if (result.found) {
+    System.out.println("Amount: " + result.transaction.amount);
+} else {
+    System.out.println("Transaction not found");
 }
 ```
 
@@ -164,403 +263,274 @@ fun main() {
 
 ## 📚 API Reference
 
-### Core Payment Methods
+### Full Method Table
 
-#### `submit()` - Send Payment
-Send payments with memo support.
+| Method | Parameters | Returns | Description |
+|--------|-----------|---------|-------------|
+| `submit(data)` | `PaymentData` | `PaymentResult` | Submit DZT payment |
+| `getBalance(accountId)` | `String` | `BalanceResult` | Get DZT balance |
+| `getPublicKey(secretKey)` | `String` | `PublicKeyResult` | Derive public key from secret |
+| `getTransactions(accountId, limit)` | `String, Integer` | `TransactionHistoryResult` | Full transaction history |
+| `getTransactionByHash(hash)` | `String` | `TransactionByHashResult` | Find specific transaction |
+| `searchTransactionsByMemo(accountId, memo, limit)` | `String, String, int` | `SearchTransactionsResult` | Search by memo |
+| `startTransactionStream(accountId, callback)` | `String, TransactionCallback` | `StreamResult` | Start real-time monitoring |
+| `stopTransactionStream(accountId)` | `String` | `StreamResult` | Stop monitoring |
+| `getStreamStatus(accountId)` | `String` | `StreamStatusResult` | Check stream status |
+| `makeCIBTransaction(data)` | `CIBTransactionData` | `CIBTransactionResult` | Create bank payment link |
+| `checkCIBStatus(orderId)` | `String` | `ServiceResult` | Check CIB status |
+| `rechargePhone(data)` | `Map<String, Object>` | `ServiceResult` | Phone recharge |
+| `rechargeInternet(data)` | `Map<String, Object>` | `ServiceResult` | Internet recharge |
+| `rechargeGame(data)` | `Map<String, Object>` | `ServiceResult` | Game top-up |
+| `payBill(data)` | `Map<String, Object>` | `ServiceResult` | Bill payment |
+| `getProducts(encryptedSk)` | `String` | `ServiceResult` | List available services |
+| `getOperationHistory(encSk, limit, offset)` | `String, int, int` | `ServiceResult` | Mission history |
+| `getOperationDetails(operationId, encSk)` | `String, String` | `ServiceResult` | Single operation details |
+| `verifySignature(message, signatureUrlSafe)` | `String, String` | `boolean` | Validate RSA webhook |
+| `createAccount()` | — | `AccountCreationResult` | Generate new keypair |
+| `fundAccountFromFaucet(accountId)` | `String` | `FundResult` | Fund via testnet faucet |
+| `close()` | — | `void` | Release all resources |
 
-**Java:**
+---
+
+## 📱 Digital Services (Missions)
+
+Mission APIs let your users spend DZT on real-world digital services. All Mission calls require the user's `encrypted_sk` — not the raw secret key.
+
+### Phone Recharge
+
 ```java
-PaymentData paymentData = new PaymentData();
-paymentData.secret = "SECRET_KEY";
-paymentData.destination = "DESTINATION_ADDRESS";
-paymentData.amount = "10.0";
-paymentData.memo = "Payment memo";
+Map<String, Object> data = new HashMap<>();
+data.put("encrypted_sk", "USER_ENCRYPTED_SECRET_KEY");
+data.put("phone",        "0661000000");
+data.put("operator",     "mobilis");   // "mobilis" | "djezzy" | "ooredoo"
+data.put("amount",       100);
+data.put("offer",        "pix");       // Offer type from getProducts()
 
-PaymentResult result = sdk.submit(paymentData);
+ServiceResult result = sdk.rechargePhone(data);
+if (result.success) {
+    System.out.println("✅ Phone recharged!");
+}
 ```
 
-**Kotlin:**
+### Kotlin Phone Recharge
+
 ```kotlin
-val paymentData = PaymentData(
-    secret = "SECRET_KEY",
-    destination = "DESTINATION_ADDRESS",
-    amount = "10.0",
-    memo = "Payment memo"
+val data = mapOf(
+    "encrypted_sk" to "USER_ENCRYPTED_SECRET_KEY",
+    "phone"        to "0661000000",
+    "operator"     to "mobilis",
+    "amount"       to 100,
+    "offer"        to "pix"
 )
 
-val result = sdk.submit(paymentData)
+val result = sdk.rechargePhone(data)
+if (result.success) println("✅ Recharged!")
 ```
 
-#### `getBalance()` - Check Balance
-Get account balance.
+### Internet Recharge (Idoom 4G)
 
 ```java
-BalanceResult balance = sdk.getBalance("ACCOUNT_ADDRESS");
-System.out.println("Balance: " + balance.balance);
+Map<String, Object> data = new HashMap<>();
+data.put("encrypted_sk", "USER_ENCRYPTED_SECRET_KEY");
+data.put("phone",        "0661000000");
+data.put("amount",       200);
+data.put("offer",        "idoom_1gb");
+
+ServiceResult result = sdk.rechargeInternet(data);
 ```
 
-#### `getPublicKey()` - Extract Public Key
-Extract public key from secret key.
+### Game Top-up (FreeFire, PUBG)
 
 ```java
-PublicKeyResult result = sdk.getPublicKey("SECRET_KEY");
-String publicKey = result.publicKey;
+Map<String, Object> data = new HashMap<>();
+data.put("encrypted_sk", "USER_ENCRYPTED_SECRET_KEY");
+data.put("game",         "freefire");
+data.put("player_id",    "123456789");
+data.put("amount",       500);
+
+ServiceResult result = sdk.rechargeGame(data);
 ```
 
-### Transaction Management
-
-#### `getTransactions()` - Transaction History
-Get paginated transaction history for an account.
+### Get Available Products
 
 ```java
-TransactionHistoryResult result = sdk.getTransactions("ACCOUNT_ID", 50);
-for (TransactionInfo tx : result.transactions) {
-    System.out.println("TX: " + tx.hash + " Amount: " + tx.amount);
+ServiceResult products = sdk.getProducts("USER_ENCRYPTED_SK");
+if (products.success) {
+    System.out.println("Products: " + products.data);
 }
 ```
 
-#### `searchTransactionsByMemo()` - Search by Memo
-Find transactions containing specific memo text.
+### Operation History & Details
 
 ```java
-SearchTransactionsResult result = sdk.searchTransactionsByMemo("ACCOUNT_ID", "invoice-123", 10);
+// Last 10 operations
+ServiceResult history = sdk.getOperationHistory("USER_ENCRYPTED_SK", 10, 0);
+
+// Single operation details
+ServiceResult details = sdk.getOperationDetails("OPERATION_ID", "USER_ENCRYPTED_SK");
 ```
 
-#### `getTransactionByHash()` - Get by Hash
-Retrieve specific transaction by hash.
+---
 
-```java
-TransactionByHashResult result = sdk.getTransactionByHash("TRANSACTION_HASH");
-if (result.found) {
-    TransactionInfo tx = result.transaction;
-    System.out.println("Found transaction: " + tx.amount);
-}
-```
+## 🏦 Bank Integration (CIB)
 
-### Account Management
-
-#### `createAccount()` - Create New Account
-Generate a new account keypair.
-
-```java
-AccountCreationResult result = sdk.createAccount();
-System.out.println("Account ID: " + result.accountId);
-System.out.println("Secret Key: " + result.secretKey);
-```
-
-#### `fundAccountFromFaucet()` - Fund from Testnet Faucet
-Fund account with testnet funds (testnet only).
-
-```java
-FundResult result = sdk.fundAccountFromFaucet("ACCOUNT_ID");
-if (result.success) {
-    System.out.println("Account funded successfully");
-}
-```
-
-### Banking Integration
-
-#### `makeCIBTransaction()` - Bank Transaction
-Create bank transactions for deposits.
+Generate a Dahabia/CIB bank payment link for your customers.
 
 ```java
 CIBTransactionData cibData = new CIBTransactionData();
-cibData.account = "YOUR_SECRET_KEY";
-cibData.amount = "150";
-cibData.full_name = "Ahmed";
-cibData.phone = "+213*********";
-cibData.email = "ahmed@sofizpay.com";
-cibData.memo = "Payment";
-cibData.return_url = "https://yoursite.com/payment-success";
-cibData.redirect = true;
+cibData.account    = "YOUR_STELLAR_PUBLIC_KEY";   // Your SofizPay account
+cibData.amount     = "2500";                       // Amount in DZT
+cibData.full_name  = "Ahmed Benali";
+cibData.phone      = "0661234567";
+cibData.email      = "ahmed@example.com";
+cibData.memo       = "Order #789";                 // Optional
+cibData.return_url = "https://yoursite.com/callback"; // Optional
+cibData.redirect   = false;
 
 CIBTransactionResult result = sdk.makeCIBTransaction(cibData);
+
+if (result.success && result.data != null) {
+    String paymentUrl = (String) result.data.get("payment_url");
+    System.out.println("Redirect customer to: " + paymentUrl);
+}
 ```
 
-### Security
+### Kotlin CIB Example
 
-#### `verifySignature()` - RSA Signature Verification
-Verify RSA signatures for secure communication.
+```kotlin
+val cibData = SofizPayStellarSDK.CIBTransactionData().apply {
+    account    = "YOUR_STELLAR_PUBLIC_KEY"
+    amount     = "2500"
+    full_name  = "Ahmed Benali"
+    phone      = "0661234567"
+    email      = "ahmed@example.com"
+    memo       = "Order #789"
+    return_url = "https://yoursite.com/callback"
+    redirect   = false
+}
+
+val result = sdk.makeCIBTransaction(cibData)
+```
+
+### Check CIB Status
 
 ```java
-boolean isValid = sdk.verifySignature("message", "base64_signature");
-if (isValid) {
-    System.out.println("Signature is valid");
+ServiceResult status = sdk.checkCIBStatus("ORDER_NUMBER");
+if (status.success) {
+    System.out.println("Payment status: " + ((Map<?,?>) status.data).get("status"));
 }
 ```
 
 ---
 
-## 🔄 Real-time Transaction Monitoring
+## 🔴 Real-time Transaction Monitoring
 
-Monitor transactions in real-time with customizable callbacks.
+Monitor an account for new transactions using scheduled polling (every 5 seconds by default).
 
-### Java Implementation
+### Java Callback
 
 ```java
-// Define callback
 TransactionCallback callback = new TransactionCallback() {
     @Override
-    public void onNewTransaction(TransactionInfo transaction) {
-        System.out.println("New transaction: " + transaction.type + 
-                          " Amount: " + transaction.amount);
-        
-        if ("received".equals(transaction.type)) {
-            handleIncomingPayment(transaction);
+    public void onNewTransaction(TransactionInfo tx) {
+        if ("received".equals(tx.type)) {
+            System.out.println("💸 Received " + tx.amount + " DZT from " + tx.from);
         }
     }
 };
 
 // Start monitoring
-StreamResult streamResult = sdk.startTransactionStream("ACCOUNT_ID", callback);
+StreamResult startResult = sdk.startTransactionStream("YOUR_PUBLIC_KEY", callback);
+System.out.println("Stream started: " + startResult.success);
 
 // Check status
-StreamStatusResult status = sdk.getStreamStatus("ACCOUNT_ID");
-System.out.println("Stream active: " + status.active);
+StreamStatusResult status = sdk.getStreamStatus("YOUR_PUBLIC_KEY");
+System.out.println("Active: " + status.active);
 
 // Stop monitoring
-StreamResult stopResult = sdk.stopTransactionStream("ACCOUNT_ID");
+sdk.stopTransactionStream("YOUR_PUBLIC_KEY");
 ```
 
-### Kotlin Implementation
+### Kotlin Lambda
 
 ```kotlin
-// Start monitoring with lambda
-val streamResult = sdk.startTransactionStream("ACCOUNT_ID") { transaction ->
-    println("New transaction: ${transaction.type} Amount: ${transaction.amount}")
-    
-    if (transaction.type == "received") {
-        handleIncomingPayment(transaction)
-    }
-}
-
-// Check status
-val status = sdk.getStreamStatus("ACCOUNT_ID")
-println("Stream active: ${status.active}")
-
-// Stop monitoring
-val stopResult = sdk.stopTransactionStream("ACCOUNT_ID")
-```
-
----
-
-## 🏦 Banking Integration
-
-Complete banking integration for payment processing.
-
-```java
-public class PaymentProcessor {
-    private final SofizPayStellarSDK sdk;
-    
-    public PaymentProcessor() {
-        this.sdk = new SofizPayStellarSDK(false); // Production
-    }
-    
-    public void processDeposit(String account, String amount, String fullName, String phone, String email) {
-        CIBTransactionData cibData = new CIBTransactionData();
-        cibData.account = account;
-        cibData.amount = amount;
-        cibData.full_name = fullName;
-        cibData.phone = phone;
-        cibData.email = email;
-        cibData.memo = "Payment deposit";
-        cibData.return_url = "https://yoursite.com/payment-success";
-        cibData.redirect = true;
-        
-        CIBTransactionResult result = sdk.makeCIBTransaction(cibData);
-        
-        if (result.success) {
-            System.out.println("Transaction successful");
-            Map<String, Object> responseData = result.data;
-            // Process response data
-        } else {
-            System.err.println("Transaction failed: " + result.message);
-        }
-    }
-    
-    public void close() {
-        sdk.close();
+val startResult = sdk.startTransactionStream("YOUR_PUBLIC_KEY") { tx ->
+    when (tx.type) {
+        "received" -> println("💸 Received ${tx.amount} DZT")
+        "sent"     -> println("📤 Sent ${tx.amount} DZT")
     }
 }
 ```
 
 ---
 
-## 💡 Usage Examples
+## 🔒 Webhook Signature Verification
 
-### Complete Payment System (Java)
+Verify that incoming SofizPay webhook events are authentic using RSA-SHA256.
 
 ```java
-public class PaymentSystem {
-    private final SofizPayStellarSDK sdk;
-    
-    public PaymentSystem() {
-        this.sdk = new SofizPayStellarSDK(true); // Testnet
+// Spring Boot webhook handler
+@PostMapping("/webhook/sofizpay")
+public ResponseEntity<?> sofizpayWebhook(@RequestBody Map<String, String> payload) {
+    String message      = payload.get("message");
+    String signatureB64 = payload.get("signature_url_safe");
+
+    boolean isValid = sdk.verifySignature(message, signatureB64);
+
+    if (!isValid) {
+        return ResponseEntity.status(400).body(Map.of("error", "Invalid signature"));
     }
-    
-    public void processPayment(String secretKey, String destination, 
-                             String amount, String memo) {
-        try {
-            // Check balance first
-            String accountId = sdk.getPublicKey(secretKey).publicKey;
-            BalanceResult balance = sdk.getBalance(accountId);
-            
-            System.out.println("Current balance: " + balance.balance);
-            
-            // Create payment
-            PaymentData paymentData = new PaymentData();
-            paymentData.secret = secretKey;
-            paymentData.destination = destination;
-            paymentData.amount = amount;
-            paymentData.memo = memo;
-            
-            // Submit payment
-            PaymentResult result = sdk.submit(paymentData);
-            
-            if (result.success) {
-                System.out.println("✅ Payment successful!");
-                System.out.println("Transaction ID: " + result.transactionId);
-                
-                // Start monitoring for confirmation
-                startPaymentMonitoring(accountId, result.transactionId);
-            } else {
-                System.err.println("❌ Payment failed: " + result.message);
-            }
-            
-        } catch (Exception e) {
-            System.err.println("Error processing payment: " + e.getMessage());
-        }
-    }
-    
-    private void startPaymentMonitoring(String accountId, String expectedTxId) {
-        TransactionCallback callback = new TransactionCallback() {
-            @Override
-            public void onNewTransaction(TransactionInfo transaction) {
-                if (expectedTxId.equals(transaction.hash)) {
-                    System.out.println("✅ Payment confirmed!");
-                    sdk.stopTransactionStream(accountId);
-                }
-            }
-        };
-        
-        sdk.startTransactionStream(accountId, callback);
-    }
-    
-    public void close() {
-        sdk.close();
-    }
+
+    // ✅ Process the verified payment event
+    System.out.println("Confirmed payment: " + message);
+    return ResponseEntity.ok(Map.of("status", "received"));
 }
 ```
 
-### E-commerce Integration (Kotlin)
+### Kotlin Spring Boot
 
 ```kotlin
-class ECommercePaymentProcessor(private val isTestnet: Boolean = true) : AutoCloseable {
-    private val sdk = SofizPayStellarSDK(isTestnet)
-    
-    suspend fun processOrder(order: Order): PaymentResult {
-        return try {
-            // Validate order
-            if (order.amount <= 0) {
-                return PaymentResult(false, "Invalid amount", null)
-            }
-            
-            // Create payment
-            val paymentData = SofizPayStellarSDK.PaymentData(
-                secret = order.customerSecretKey,
-                destination = getCompanyAddress(),
-                amount = order.amount.toString(),
-                memo = "Order #${order.id}"
-            )
-            
-            // Submit payment
-            val result = sdk.submit(paymentData)
-            
-            if (result.success) {
-                // Log successful payment
-                logPayment(order.id, result.transactionId!!)
-                
-                // Start monitoring for confirmation
-                startOrderMonitoring(order)
-            }
-            
-            result
-        } catch (e: Exception) {
-            PaymentResult(false, "Payment processing error: ${e.message}", null)
-        }
-    }
-    
-    private fun startOrderMonitoring(order: Order) {
-        val companyAccountId = getCompanyAddress()
-        
-        sdk.startTransactionStream(companyAccountId) { transaction ->
-            if (transaction.memo == "Order #${order.id}" && transaction.type == "received") {
-                println("✅ Order ${order.id} payment confirmed!")
-                fulfillOrder(order)
-                sdk.stopTransactionStream(companyAccountId)
-            }
-        }
-    }
-    
-    private fun getCompanyAddress(): String = "COMPANY_ADDRESS"
-    private fun logPayment(orderId: String, txId: String) { /* Log to database */ }
-    private fun fulfillOrder(order: Order) { /* Fulfill order */ }
-    
-    override fun close() = sdk.close()
-}
+@PostMapping("/webhook/sofizpay")
+fun webhook(@RequestBody payload: Map<String, String>): ResponseEntity<*> {
+    val isValid = sdk.verifySignature(
+        payload["message"] ?: "",
+        payload["signature_url_safe"] ?: ""
+    )
 
-data class Order(
-    val id: String,
-    val customerSecretKey: String,
-    val amount: Double,
-    val items: List<String>
-)
+    return if (isValid) ResponseEntity.ok(mapOf("status" to "received"))
+    else ResponseEntity.badRequest().body(mapOf("error" to "Invalid signature"))
+}
 ```
 
-### Transaction Analytics
+---
+
+## 📤 Response Format
+
+All methods return typed result objects. The base structure includes `success` and `message`:
 
 ```java
-public class TransactionAnalytics {
-    private final SofizPayStellarSDK sdk;
-    
-    public TransactionAnalytics() {
-        this.sdk = new SofizPayStellarSDK(false); // Production
-    }
-    
-    public void generateReport(String accountId, int days) {
-        try {
-            // Get recent transactions
-            TransactionHistoryResult result = sdk.getTransactions(accountId, 200);
-            
-            double totalReceived = 0;
-            double totalSent = 0;
-            int receivedCount = 0;
-            int sentCount = 0;
-            
-            for (TransactionInfo tx : result.transactions) {
-                if ("received".equals(tx.type)) {
-                    totalReceived += Double.parseDouble(tx.amount);
-                    receivedCount++;
-                } else if ("sent".equals(tx.type)) {
-                    totalSent += Double.parseDouble(tx.amount);
-                    sentCount++;
-                }
-            }
-            
-            System.out.println("=== Transaction Report ===");
-            System.out.println("Total Received: " + totalReceived + " (" + receivedCount + " transactions)");
-            System.out.println("Total Sent: " + totalSent + " (" + sentCount + " transactions)");
-            System.out.println("Net Flow: " + (totalReceived - totalSent));
-            
-        } catch (Exception e) {
-            System.err.println("Error generating report: " + e.getMessage());
-        }
-    }
-    
-    public void close() {
-        sdk.close();
-    }
+// All result objects share these fields:
+result.success  // boolean — true on success
+result.message  // String  — human-readable status message
+
+// Payment-specific additions:
+result.transactionId  // String — Stellar transaction hash
+
+// Balance-specific:
+result.balance  // String — current DZT balance
+
+// Transaction history:
+result.transactions  // List<TransactionInfo>
+```
+
+Always check `result.success` before accessing specific fields:
+
+```java
+PaymentResult result = sdk.submit(data);
+if (result.success) {
+    logPayment(result.transactionId);
+} else {
+    log.error("Payment failed: {}", result.message);
 }
 ```
 
@@ -568,308 +538,153 @@ public class TransactionAnalytics {
 
 ## ⚠️ Error Handling
 
-All methods return structured response objects with consistent error handling:
+The SDK captures all exceptions and returns them as `success: false` with a descriptive `message`.
 
 ```java
-// Java
-PaymentResult result = sdk.submit(paymentData);
-if (result.success) {
-    System.out.println("Success: " + result.transactionId);
-} else {
-    System.err.println("Error: " + result.message);
+PaymentResult result = sdk.submit(invalidData);
+
+if (!result.success) {
+    String msg = result.message;
+
+    if (msg.contains("Secret key is required")) {
+        System.err.println("❌ No secret key provided.");
+    } else if (msg.contains("Bad request")) {
+        System.err.println("❌ Check destination address format.");
+    } else if (msg.contains("Network error")) {
+        System.err.println("❌ Network unreachable — retry later.");
+    } else {
+        System.err.println("❌ Unexpected error: " + msg);
+    }
 }
 ```
 
-```kotlin
-// Kotlin
-val result = sdk.submit(paymentData)
-if (result.success) {
-    println("Success: ${result.transactionId}")
-} else {
-    println("Error: ${result.message}")
-}
-```
+**Common error messages:**
 
-### Common Error Messages
-
-- `"Secret key is required."`
-- `"Destination address is required."`
-- `"Amount is required."`
-- `"Bad request: Invalid destination address"`
-- `"Network error: Connection timeout"`
-- `"Insufficient balance for transaction"`
-
-### Exception Handling
-
-```java
-try (SofizPayStellarSDK sdk = new SofizPayStellarSDK()) {
-    // SDK operations
-} catch (Exception e) {
-    System.err.println("SDK error: " + e.getMessage());
-    e.printStackTrace();
-}
-```
+| Error | Cause |
+|-------|-------|
+| `Secret key is required.` | Empty `data.secret` |
+| `Destination address is required.` | Empty `data.destination` |
+| `Amount is required.` | Empty `data.amount` |
+| `Bad request: ...` | Invalid destination or insufficient balance |
+| `Network error: ...` | Connectivity issue with Stellar Horizon |
+| `Error extracting public key: ...` | Malformed secret key format |
 
 ---
 
-## 🏆 Best Practices
+## 🛡️ Security Best Practices
 
-### Security
+| Rule | Why |
+|------|-----|
+| ❌ Never hardcode secret keys | Source code may be committed or deployed |
+| ✅ Use environment variables | `System.getenv("SOFIZPAY_SECRET")` |
+| ✅ Use try-with-resources | Ensures `sdk.close()` is always called |
+| ✅ Verify webhook signatures | Prevents forged payment notifications |
+| ✅ Use `encrypted_sk` for Missions | Protects the raw secret key |
+
 ```java
-// ✅ Store secret keys securely
-String secretKey = System.getenv("SECRET_KEY"); // From environment
-// ❌ Never hardcode secret keys in source code
+// ✅ Correct — from environment
+PaymentData data = new PaymentData();
+data.secret = System.getenv("SOFIZPAY_SECRET_KEY");
 
-// ✅ Validate inputs
-if (amount == null || amount.isEmpty()) {
-    throw new IllegalArgumentException("Amount is required");
+try (SofizPayStellarSDK sdk = new SofizPayStellarSDK(false)) {
+    PaymentResult result = sdk.submit(data);
 }
 
-// ✅ Use try-with-resources for automatic cleanup
-try (SofizPayStellarSDK sdk = new SofizPayStellarSDK()) {
-    // Use SDK
-} // Automatically closed
-```
-
-### Performance
-```java
-// ✅ Reuse SDK instances
-private static final SofizPayStellarSDK sdk = new SofizPayStellarSDK();
-
-// ✅ Use reasonable limits for transaction queries
-TransactionHistoryResult result = sdk.getTransactions(accountId, 50); // Not 1000+
-
-// ✅ Stop streams when no longer needed
-sdk.stopTransactionStream(accountId);
-```
-
-### Error Resilience
-```java
-// ✅ Always check success status
-if (result.success) {
-    // Process successful result
-} else {
-    // Handle error gracefully
-    logError("Payment failed", result.message);
-}
-
-// ✅ Implement retry logic for network operations
-public PaymentResult submitWithRetry(PaymentData data, int maxRetries) {
-    for (int i = 0; i < maxRetries; i++) {
-        PaymentResult result = sdk.submit(data);
-        if (result.success || !isRetryableError(result.message)) {
-            return result;
-        }
-        try {
-            Thread.sleep(1000 * (i + 1)); // Exponential backoff
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            break;
-        }
-    }
-    return new PaymentResult(false, "Max retries exceeded", null);
-}
+// ❌ Never do this
+data.secret = "SXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX";
 ```
 
 ---
 
 ## 🔄 Java vs Kotlin
 
-This SDK provides both Java and Kotlin implementations with identical functionality:
+Both styles are fully supported with identical functionality.
 
-### Java Strengths
-- **Familiar Syntax**: Traditional Java patterns
-- **Enterprise Ready**: Mature ecosystem
-- **Explicit Types**: Clear type declarations
-- **Wide Adoption**: Large developer community
-
-### Kotlin Advantages
-- **Concise Syntax**: Less boilerplate code
-- **Null Safety**: Compile-time null checks
-- **Data Classes**: Built-in equals/hashCode/toString
-- **Lambda Support**: Modern functional programming
-
-### Migration Path
-You can easily migrate from Java to Kotlin implementation:
+### Java (verbose, explicit)
 
 ```java
-// Java
 PaymentData data = new PaymentData();
-data.secret = "SECRET";
-data.destination = "DEST";
-data.amount = "10.0";
+data.secret      = System.getenv("SOFIZPAY_SECRET");
+data.destination = "GXXX...";
+data.amount      = "100";
+data.memo        = "Payment";
+
+PaymentResult result = sdk.submit(data);
 ```
 
+### Kotlin (concise, idiomatic)
+
 ```kotlin
-// Kotlin
-val data = PaymentData(
-    secret = "SECRET",
-    destination = "DEST", 
-    amount = "10.0"
-)
+val result = sdk.submit(PaymentData(
+    secret      = System.getenv("SOFIZPAY_SECRET") ?: "",
+    destination = "GXXX...",
+    amount      = "100",
+    memo        = "Payment"
+))
 ```
 
 ---
 
-## 🧪 Testing
+## 💡 Use Cases
 
-### Unit Tests
-```bash
-./gradlew test
-```
+### Spring Boot Payment Service
 
-### Integration Tests
-```bash
-./gradlew integrationTest
-```
-
-### Test Example
 ```java
-@Test
-public void testPaymentSubmission() {
-    SofizPayStellarSDK sdk = new SofizPayStellarSDK(true); // Testnet
-    
-    // Create test account
-    AccountCreationResult account = sdk.createAccount();
-    
-    // Fund account
-    FundResult fundResult = sdk.fundAccountFromFaucet(account.accountId);
-    assertTrue(fundResult.success);
-    
-    // Test payment
-    PaymentData paymentData = new PaymentData();
-    paymentData.secret = account.secretKey;
-    paymentData.destination = "DESTINATION_ADDRESS";
-    paymentData.amount = "1.0";
-    paymentData.memo = "Test payment";
-    
-    PaymentResult result = sdk.submit(paymentData);
-    assertTrue(result.success);
-    assertNotNull(result.transactionId);
-    
-    sdk.close();
+@Service
+public class PaymentService {
+    private final SofizPayStellarSDK sdk = new SofizPayStellarSDK(false);
+
+    public PaymentResult processPayment(String destination, String amount, String orderId) {
+        PaymentData data = new PaymentData();
+        data.secret      = System.getenv("SOFIZPAY_SECRET_KEY");
+        data.destination = destination;
+        data.amount      = amount;
+        data.memo        = "Order #" + orderId;
+
+        return sdk.submit(data);
+    }
+
+    @PreDestroy
+    public void onShutdown() {
+        sdk.close();
+    }
+}
+```
+
+### Transaction Analytics Report
+
+```java
+public void generateReport(String accountId) {
+    TransactionHistoryResult history = sdk.getTransactions(accountId, 200);
+
+    double totalReceived = 0, totalSent = 0;
+    for (TransactionInfo tx : history.transactions) {
+        double amount = Double.parseDouble(tx.amount);
+        if ("received".equals(tx.type)) totalReceived += amount;
+        else if ("sent".equals(tx.type)) totalSent += amount;
+    }
+
+    System.out.printf("📊 Total Received: %.4f DZT%n", totalReceived);
+    System.out.printf("📊 Total Sent:     %.4f DZT%n", totalSent);
+    System.out.printf("📊 Net Flow:       %.4f DZT%n", totalReceived - totalSent);
 }
 ```
 
 ---
 
-## 🤝 Contributing
-
-We welcome contributions! Here's how to get started:
-
-### Development Setup
-```bash
-# Clone repository
-git clone https://github.com/kenandarabeh/sofizpay-sdk-java.git
-cd sofizpay-sdk-java
-
-# Build project
-./gradlew build
-
-# Run tests
-./gradlew test
-
-# Run examples
-./gradlew runJavaExample
-./gradlew runKotlinExample
-```
-
-### Contribution Guidelines
-
-1. **Fork** the repository
-2. **Create** feature branch: `git checkout -b feature/amazing-feature`
-3. **Write** tests for new functionality
-4. **Ensure** all tests pass: `./gradlew test`
-5. **Commit** changes: `git commit -m 'Add amazing feature'`
-6. **Push** to branch: `git push origin feature/amazing-feature`
-7. **Open** a Pull Request
-
-### Code Style
-- Follow Java/Kotlin conventions
-- Add Javadoc/KDoc for public methods
-- Include unit tests for new features
-- Use meaningful variable names
-- Handle errors gracefully
-
----
-
 ## 📞 Support
 
-- 📖 [Documentation](https://github.com/kenandarabeh/sofizpay-sdk-java#readme)
-- 🐛 [Report Issues](https://github.com/kenandarabeh/sofizpay-sdk-java/issues)
-- 💬 [Discussions](https://github.com/kenandarabeh/sofizpay-sdk-java/discussions)
-- ⭐ [Star the Project](https://github.com/kenandarabeh/sofizpay-sdk-java)
-- 📧 [Email Support](mailto:support@sofizpay.com)
-
-### Getting Help
-
-1. **Check the documentation** above
-2. **Search existing issues** on GitHub
-3. **Join our community** discussions
-4. **Contact support** for enterprise needs
+- 🌐 **Website**: [SofizPay.com](https://sofizpay.com)
+- 📚 **Full Docs**: [GitHub Repository](https://github.com/kenandarabeh/sofizpay-sdk-java#readme)
+- 🐛 **Bug Reports**: [Open an Issue](https://github.com/kenandarabeh/sofizpay-sdk-java/issues)
+- 💬 **Discussions**: [Community Forum](https://github.com/kenandarabeh/sofizpay-sdk-java/discussions)
 
 ---
 
-## 📄 License
+## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-```
-MIT License
-
-Copyright (c) 2025 SofizPay
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-```
+MIT © [SofizPay Team](https://github.com/kenandarabeh)
 
 ---
 
-## 🙏 Acknowledgments
-
-- **Open Source Community** - For continuous improvement and feedback
-- **Java/Kotlin Ecosystem** - For providing robust development tools
-- **OkHttp** - Reliable HTTP client for network operations
-- **Gson** - JSON serialization and deserialization
-- **Gradle** - Build automation and dependency management
-- **JetBrains** - Kotlin language development
-
----
-
-## 🔮 Roadmap
-
-### Upcoming Features
-- [ ] **WebSocket Streams** - Real-time WebSocket transaction monitoring
-- [ ] **Multi-signature Support** - Advanced security with multiple signatures
-- [ ] **Advanced Analytics** - Built-in transaction analytics and reporting
-- [ ] **Spring Boot Integration** - Auto-configuration for Spring applications
-- [ ] **Reactive Streams** - RxJava/Reactor support for reactive applications
-- [ ] **Mobile SDK** - Android and iOS native SDKs
-
-### Version History
-- **v1.0.5-SNAPSHOT** - Latest development version with enhanced features
-- **v1.0.0** - Initial release with core payment functionality
-- **v1.0.0-kotlin** - Kotlin implementation with modern language features
-
----
-
-<div align="center">
-  <h3>🚀 Ready to integrate secure payments?</h3>
-  <p>Start building with SofizPay SDK today!</p>
-  
-  <p>
-    <a href="https://github.com/kenandarabeh/sofizpay-sdk-java">GitHub</a> •
-    <a href="https://search.maven.org/artifact/io.github.kenandarabeh/sofizpay-sdk-java">Maven Central</a> •
-    <a href="https://github.com/kenandarabeh/sofizpay-sdk-java/issues">Support</a> •
-    <a href="mailto:support@sofizpay.com">Contact</a>
-  </p>
-  
-  <p>Made with ❤️ by the SofizPay Team</p>
-</div>
+**Built with ❤️ for Java & Kotlin developers | Version `1.0.5`**
