@@ -33,7 +33,7 @@ import java.security.spec.X509EncodedKeySpec;
 import java.time.Instant;
 
 
-public class SofizPayStellarSDK {
+public class SofizPayStellarSDK implements AutoCloseable {
     
     private static final String VERSION = "1.0.0";
     private static final String DZT_ASSET_CODE = "DZT";
